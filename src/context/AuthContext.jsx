@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signOut as firebaseSignOut, getIdTokenResult } from "firebase/auth";
 import { adminApi } from "../services/adminApi";
-import { auth, functions } from "../firebase/config";
+import { auth } from "../firebase/config";
 import { getUserProfile, initializeMissingFields, createUserIfNotExists } from "../services/userservice";
 import { getDeviceFingerprint } from "../services/deviceservice";
 import { AuthContext } from "./auth-context";
