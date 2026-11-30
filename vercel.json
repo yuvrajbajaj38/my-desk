@@ -3,7 +3,7 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "installCommand": "npm ci --include=optional",
+  "installCommand": "npm install --include=optional",
   "redirects": [
     {
       "source": "/my-study-desk",
