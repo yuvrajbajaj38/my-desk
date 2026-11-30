@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged, signOut as firebaseSignOut, getIdTokenResult } from "firebase/auth";
+import { adminApi } from "../services/adminApi";
 import { auth, functions } from "../firebase/config";
-import { httpsCallable } from "firebase/functions";
 import { getUserProfile, initializeMissingFields, createUserIfNotExists } from "../services/userservice";
 import { getDeviceFingerprint } from "../services/deviceservice";
 import { AuthContext } from "./auth-context";
@@ -33,8 +33,7 @@ export const AuthProvider = ({ children }) => {
         if (currentUser.uid === "JbvB5cvhDlejO4ockaBwHqrY9V63" &&
             currentUser.email?.toLowerCase() === "yuvrajbajaj38@gmail.com" &&
             currentUser.emailVerified) {
-          const claimAdmin = httpsCallable(functions, "claimInitialAdmin");
-          await claimAdmin();
+          await adminApi("claimInitialAdmin");
           await currentUser.getIdToken(true);
         }
         const tokenResult = await getIdTokenResult(currentUser, true);
