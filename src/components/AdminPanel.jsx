@@ -1,14 +1,7 @@
 import { useEffect, useState } from "react";
-import { httpsCallable } from "firebase/functions";
-import { functions } from "../firebase/config";
+import { adminApi } from "../services/adminApi";
 import "./AdminPanel.css";
 
-const readSettings = httpsCallable(functions, "adminGetSettings");
-const saveSettings = httpsCallable(functions, "adminUpdateSettings");
-const listUsers = httpsCallable(functions, "adminListUsers");
-const changeUser = httpsCallable(functions, "adminUpdateUser");
-const saveAiKey = httpsCallable(functions, "adminSetAiKey");
-const grantCredits = httpsCallable(functions, "adminGrantCredits");
 
 export default function AdminPanel({ onBack }) {
   const [settings, setSettings] = useState(null);
@@ -23,14 +16,14 @@ export default function AdminPanel({ onBack }) {
   const refresh = async () => {
     setBusy(true); setError("");
     try {
-      const [s, u] = await Promise.all([readSettings(), listUsers({ pageSize: 50 })]);
+      const [s, u] = await Promise.all([adminApi("adminGetSettings"), adminApi("adminListUsers", { pageSize: 50 })]);
       setSettings(s.data); setUsers(u.data.users || []);
     } catch (e) { setError(e.message || "Admin access denied."); }
     finally { setBusy(false); }
   };
   useEffect(() => {
     let active = true;
-    Promise.all([readSettings(), listUsers({ pageSize: 50 })])
+    Promise.all([adminApi("adminGetSettings"), adminApi("adminListUsers", { pageSize: 50 })])
       .then(([s, u]) => {
         if (!active) return;
         setSettings(s.data);
@@ -47,17 +40,17 @@ export default function AdminPanel({ onBack }) {
   const update = (key, value) => setSettings(prev => ({ ...prev, [key]: value }));
   const save = async (e) => {
     e.preventDefault(); setMessage(""); setError("");
-    try { await saveSettings({ freeSignupCredits: Number(settings.freeSignupCredits), proPriceInr: Number(settings.proPriceInr), proMonthlyCredits: Number(settings.proMonthlyCredits), boosterPriceInr: Number(settings.boosterPriceInr), boosterCredits: Number(settings.boosterCredits), aiProvider: settings.aiProvider, aiModel: settings.aiModel || "", aiBaseUrl: settings.aiBaseUrl || "" }); setMessage("Settings saved."); }
+    try { await adminApi("adminUpdateSettings", { freeSignupCredits: Number(settings.freeSignupCredits), proPriceInr: Number(settings.proPriceInr), proMonthlyCredits: Number(settings.proMonthlyCredits), boosterPriceInr: Number(settings.boosterPriceInr), boosterCredits: Number(settings.boosterCredits), aiProvider: settings.aiProvider, aiModel: settings.aiModel || "", aiBaseUrl: settings.aiBaseUrl || "" }); setMessage("Settings saved."); }
     catch (err) { setError(err.message || "Could not save settings."); }
   };
   const saveKey = async (e) => {
     e.preventDefault(); setError(""); setMessage(""); setSavingKey(true);
-    try { await saveAiKey({ apiKey }); setApiKey(""); setMessage("AI key encrypted and saved on the server."); }
+    try { await adminApi("adminSetAiKey", { apiKey }); setApiKey(""); setMessage("AI key encrypted and saved on the server."); }
     catch (err) { setError(err.message || "Could not save AI key."); }
     finally { setSavingKey(false); }
   };
   const userAction = async (uid, action) => {
-    try { await changeUser({ uid, action }); setMessage(`Student ${action} applied.`); await refresh(); }
+    try { await adminApi("adminUpdateUser", { uid, action }); setMessage(`Student ${action} applied.`); await refresh(); }
     catch (e) { setError(e.message || "Student update failed."); }
   };
   const sendCredits = async (uid) => {
@@ -68,7 +61,7 @@ export default function AdminPanel({ onBack }) {
     }
     setGrantingUid(uid); setError(""); setMessage("");
     try {
-      await grantCredits({ uid, amount });
+      await adminApi("adminGrantCredits", { uid, amount });
       setMessage(`${amount.toLocaleString()} credits successfully added to student.`);
       setCreditAmounts((prev) => ({ ...prev, [uid]: "" }));
       await refresh();
